@@ -21,12 +21,18 @@ function analyze(data) {
     if (delta > minDelta && (score === null || score >= cutoff)) flagged.push(index);
     diagnostics.push({index, value: values[index], median: center, mad, score: Number.isFinite(score) ? score : null});
   }
-  return {flagged, samplesEvaluated: diagnostics.length, diagnostics};
+  const episodes = [];
+  for (const index of flagged) {
+    const last = episodes.at(-1);
+    if (last && last[1] + 1 === index) last[1] = index;
+    else episodes.push([index, index]);
+  }
+  return {episodes, flagged, samplesEvaluated: diagnostics.length, diagnostics};
 }
 
 try {
   if (process.argv.length !== 3) throw new Error('Usage: node app.mjs input.json')
-  console.log(JSON.stringify(analyze(JSON.parse(readFileSync(process.argv[2], 'utf8')))))
+  console.log(JSON.stringify(analyze(JSON.parse(readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, '')))))
 } catch (error) {
   console.error(error.message)
   process.exitCode = 2
